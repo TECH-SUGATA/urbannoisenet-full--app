@@ -1,4 +1,4 @@
-// Network first, so updates show up; falls back to the cache when offline.
+// Network first, so updates show up; falls back to the cache when offline. Updated.
 const C = "unn-v1";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
