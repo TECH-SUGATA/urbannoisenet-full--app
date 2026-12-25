@@ -76,6 +76,7 @@ def test_training_writes_all_artifacts(trained):
 
 
 def test_server_uses_the_new_model(trained, client, monkeypatch):      # noqa: F811
+    monkeypatch.setattr(main, "yam", None)
     monkeypatch.setattr(main, "model", main.load_model(trained)[0])
     monkeypatch.setattr(main, "label_encoder", main.load_model(trained)[1])
     monkeypatch.setattr(main, "meta", main.load_model(trained)[2])
@@ -89,6 +90,11 @@ def test_server_uses_the_new_model(trained, client, monkeypatch):      # noqa: F
         assert r["info"]["title"] and r["info"]["tip"] and len(r["top3"]) == 3
 
 
-def test_old_model_still_served_without_meta(client):                  # noqa: F811
+def test_default_model_is_yamnet(client):                              # noqa: F811
     h = client.get("/health").json()
-    assert h["model"]["features"] == V1 and "accuracy" not in h["model"]      # never claims an unmeasured accuracy
+    assert h["model"]["features"] == "yamnet" and h["classes"] == CLASSES
+    buf = io.BytesIO()
+    sf.write(buf, clip(0, 1), SR, format="WAV")
+    r = client.post("/classify", files={"file": ("a.wav", buf.getvalue(), "audio/wav")}).json()
+    assert r["classification"] in CLASSES and len(r["top3"]) == 3
+    assert r["top3"][0]["confidence"] >= r["top3"][1]["confidence"]

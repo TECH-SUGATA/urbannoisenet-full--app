@@ -25,6 +25,7 @@ from fastapi.responses import JSONResponse
 import auth
 import civic
 import rules
+import yamnet
 from features import V1, calibrate, extract, window_slices
 from sounds import info_for
 from acoustics import SILENCE_DBFS, a_weighted_levels
@@ -42,7 +43,14 @@ def load_model(directory: str):
     return m, le, meta
 
 
-model, label_encoder, meta = load_model(os.getenv("MODEL_DIR", BASE))
+MODEL_DIR = os.getenv("MODEL_DIR", BASE)
+# The YAMNet model is used when its file is present. Set MODEL=classic on the server to go back to the old one.
+yam = None
+if os.getenv("MODEL", "yamnet") == "yamnet" and os.path.exists(os.path.join(MODEL_DIR, yamnet.FILE)):
+    yam = yamnet.load(MODEL_DIR)
+    model, label_encoder, meta = None, joblib.load(os.path.join(MODEL_DIR, "label_encoder.pkl")), yamnet.META
+else:
+    model, label_encoder, meta = load_model(MODEL_DIR)
 
 SR = 22050                     # must match the sample rate used for training
 MAX_BYTES = 10 * 1024 * 1024
@@ -52,7 +60,7 @@ MIC_REF_DB = float(os.getenv("MIC_REF_DB", "94"))
 UNCERTAIN_BELOW = float(os.getenv("UNCERTAIN_BELOW", "40"))  # % confidence under which we say "not sure"
 ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
 
-app = FastAPI(title="UrbanNoiseNet API", version="1.6.0")
+app = FastAPI(title="UrbanNoiseNet API", version="1.7.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ORIGINS,
@@ -104,6 +112,12 @@ def analyse(data: bytes) -> dict:
         raise HTTPException(400, "The clip is too short. Record at least 1 second.")
     y = y - float(np.mean(y))     # remove DC offset (a microphone start-up step) before measuring or classifying
 
+    clipped = bool(np.mean(np.abs(y) >= 0.98) > 0.001)                                     # the microphone ran out of range
+    levels, peak = a_weighted_levels(y, sr), to_db(float(np.max(np.abs(y))))
+    if yam is not None:
+        top, timeline = yamnet.predict(yam, data, classes())
+        return {"top": top, "levels": levels, "peak_dbfs": peak, "timeline": timeline, "clipped": clipped}
+
     fv, win = meta.get("feature_version", V1), float(meta.get("window", 0))
     slices = window_slices(len(y), sr, win, float(meta.get("hop", 1.0))) if win > 0 else [(0, len(y))]
     P = model.predict_proba(np.vstack([extract(y[i:j], sr, fv) for i, j in slices]))     # one row per window
@@ -121,9 +135,7 @@ def analyse(data: bytes) -> dict:
         wl = label_encoder.inverse_transform(model.classes_[W.argmax(axis=1)])
         timeline = [{"start": round(i / sr, 1), "end": round(j / sr, 1), "label": str(l), "confidence": round(float(W[k].max()) * 100, 1)}
                     for k, ((i, j), l) in enumerate(zip(slices, wl))]
-    clipped = bool(np.mean(np.abs(y) >= 0.98) > 0.001)                                     # the microphone ran out of range
-    return {"top": top, "levels": a_weighted_levels(y, sr), "peak_dbfs": to_db(float(np.max(np.abs(y)))),
-            "timeline": timeline, "clipped": clipped}
+    return {"top": top, "levels": levels, "peak_dbfs": peak, "timeline": timeline, "clipped": clipped}
 
 
 @app.post("/classify")

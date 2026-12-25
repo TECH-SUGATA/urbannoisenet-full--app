@@ -57,99 +57,57 @@ flowchart LR
 ```
 
 1. The app records a short clip and converts it to WAV.
-2. The server splits it into overlapping 2-second windows.
-3. The model scores each window and averages the scores.
-4. Confidence is calibrated, and unclear results are marked **Not sure**.
+2. The server resamples it to 16 kHz.
+3. The model classifies the whole clip and each 2-second window.
+4. Unclear results are marked **Not sure**.
 5. The loudness is estimated and checked against the local zone limit.
 
 ## Model training
 
 ```mermaid
 flowchart LR
-    A["UrbanSound8K<br/>8,732 clips"] --> B["2 s windows<br/>1 s step"]
-    B --> C["Add noisy copies<br/>(training only)"]
-    C --> D["286 audio features"]
-    D --> E["Gradient boosting"]
+    A["UrbanSound8K<br/>8,732 clips"] --> B["16 kHz audio<br/>up to 4 s"]
+    B --> C["YAMNet<br/>(pretrained)"]
+    C --> D["Mean and max<br/>of embeddings"]
+    D --> E["Neural network<br/>classifier"]
     E --> F["10-fold testing"]
-    F --> G["Confidence calibration"]
-    G --> H["Saved model"]
+    E --> G["One ONNX file"]
 ```
 
-### 1. Data preparation
+- **Transfer learning:** [YAMNet](https://www.tensorflow.org/hub/tutorials/yamnet) turns audio into 1,024 values per frame. Their mean and maximum (2,048 values) describe the clip.
+- **Classifier:** one dense layer of 512 units with dropout, trained for 20 epochs.
+- **Serving:** exported to ONNX and run with ONNX Runtime.
+- **Reproduce:** run [the training notebook](backend/UrbanNoiseNet_YAMNet.ipynb) in Google Colab.
 
-- Audio is resampled to 22,050 Hz mono, using up to 4 seconds per clip.
-- Each clip is cut into overlapping 2-second windows.
-- Each training window gets one extra copy with white or pink noise (8 to 25 dB signal-to-noise), to copy real street recordings. Test data is never changed.
+The earlier gradient boosting model (73.96%, `train_model.py`) is kept. Set `MODEL=classic` on the server to use it.
 
-### 2. Features (286 per window)
-
-Every window is first scaled to the same loudness, so the model learns the sound and not the volume.
-
-| Feature group | Values |
-|---|---|
-| Log-mel spectrogram (64 bands, mean and spread) | 128 |
-| MFCC (40 coefficients, mean and spread) | 80 |
-| MFCC change over time (first 20) | 40 |
-| Spectral contrast | 14 |
-| Chroma | 12 |
-| Centroid, bandwidth, roll-off, flatness, zero crossings, energy | 12 |
-
-### 3. Classifier
-
-`HistGradientBoostingClassifier` with 300 iterations, learning rate 0.08, L2 regularisation 1.0 and balanced class weights.
-
-### 4. Evaluation
-
-The model is tested with the dataset's **official 10 folds**: it trains on nine and is scored on the one it has not seen. A clip's answer is the average of its windows, the same way the server works.
-
-### 5. Calibration
-
-Temperature scaling (T = 1.84) makes the confidence score more trustworthy. Calibration error fell from 0.111 to 0.022.
+In the app, YAMNet's own list of 521 sounds also runs in the browser to show what else was heard and to cross-check the result.
 
 ## Model performance
 
 | Metric | Value |
 |---|---|
-| Mean accuracy | **73.96%** (± 6.69) |
-| Clips evaluated | 8,732 |
+| Mean accuracy (official 10-fold cross-validation) | **78.08%** (± 3.27) |
+| Previous model, same test | 73.96% |
 | Classes | 10 |
-| Model file size | 5.46 MB |
 
-**Strongest:** gun shot (F1 0.92) and car horn (0.87). **Weakest:** air conditioner (0.54) and jackhammer (0.59).
-
-<details>
-<summary><b>Accuracy for each fold</b></summary>
-
-| Fold | Accuracy | |
-|---|---|---|
-| 1 | 69.19% | █████████████████████ |
-| 2 | 65.65% | ████████████████████ |
-| 3 | 61.95% | ███████████████████ |
-| 4 | 72.42% | ██████████████████████ |
-| 5 | 85.90% | ██████████████████████████ |
-| 6 | 76.18% | ███████████████████████ |
-| 7 | 77.21% | ███████████████████████ |
-| 8 | 74.81% | ██████████████████████ |
-| 9 | 75.37% | ███████████████████████ |
-| 10 | 80.88% | ████████████████████████ |
-
-</details>
+**Strongest:** gun shot (F1 0.95) and siren (0.90). **Weakest:** air conditioner (0.59) and jackhammer (0.64).
 
 <details>
 <summary><b>Results for each class</b></summary>
 
 | Class | Precision | Recall | F1 | Clips |
 |---|---|---|---|---|
-| Air conditioner | 0.67 | 0.44 | 0.54 | 1,000 |
-| Car horn | 0.93 | 0.82 | 0.87 | 429 |
-| Children playing | 0.73 | 0.88 | 0.80 | 1,000 |
-| Dog bark | 0.77 | 0.86 | 0.81 | 1,000 |
-| Drilling | 0.72 | 0.81 | 0.76 | 1,000 |
-| Engine idling | 0.64 | 0.63 | 0.64 | 1,000 |
-| Gun shot | 0.93 | 0.92 | 0.92 | 374 |
-| Jackhammer | 0.65 | 0.54 | 0.59 | 1,000 |
-| Siren | 0.83 | 0.81 | 0.82 | 929 |
-| Street music | 0.72 | 0.85 | 0.78 | 1,000 |
+| Air conditioner | 0.63 | 0.56 | 0.59 | 1,000 |
+| Car horn | 0.83 | 0.83 | 0.83 | 429 |
+| Children playing | 0.87 | 0.87 | 0.87 | 1,000 |
+| Dog bark | 0.84 | 0.89 | 0.86 | 1,000 |
+| Drilling | 0.71 | 0.84 | 0.77 | 1,000 |
+| Engine idling | 0.70 | 0.64 | 0.67 | 1,000 |
+| Gun shot | 0.93 | 0.96 | 0.95 | 374 |
+| Jackhammer | 0.68 | 0.60 | 0.64 | 1,000 |
+| Siren | 0.92 | 0.88 | 0.90 | 929 |
+| Street music | 0.79 | 0.88 | 0.84 | 1,000 |
 
 </details>
 
@@ -200,7 +158,7 @@ Based on India's Noise Pollution (Regulation and Control) Rules, 2000. For guida
 | Audio capture | MediaRecorder, Web Audio API | Record and convert to 22,050 Hz mono WAV |
 | API | FastAPI, Uvicorn | Serve classification and community features |
 | Audio processing | librosa, NumPy | Features and A-weighted loudness |
-| Model | scikit-learn, joblib | Train, save and load the classifier |
+| Model | YAMNet, TensorFlow (training), ONNX Runtime | Classify the sound |
 | Database | Turso over HTTP (httpx) | Users, readings, zones, complaints |
 | Sign-in | Firebase Authentication, PyJWT | Verify who the user is |
 | Maps | Leaflet, OpenStreetMap, Nominatim, Overpass | Map, place search and noise estimates |
@@ -213,7 +171,8 @@ Based on India's Noise Pollution (Regulation and Control) Rules, 2000. For guida
 │   ├── main.py          # API and /classify
 │   ├── auth.py          # accounts and roles
 │   ├── civic.py         # map, zones, complaints, analytics
-│   ├── features.py      # audio features
+│   ├── yamnet.py        # current model
+│   ├── features.py      # features for the classic model
 │   ├── acoustics.py     # loudness measurement
 │   ├── train_model.py   # model training
 │   └── test_*.py        # tests

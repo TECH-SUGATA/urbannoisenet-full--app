@@ -8,3 +8,4 @@ soundfile
 scikit-learn==1.6.1
 httpx
 PyJWT[crypto]
+onnxruntime==1.32.0
