@@ -25,7 +25,7 @@ Record 4 seconds on your phone to find out what is making the noise and how loud
 
 ## Contents
 
-[Features](#features) · [How it works](#how-it-works) · [Model](#model-performance) · [Tech stack](#tech-stack) · [Getting started](#getting-started) · [API](#api-reference) · [Privacy](#privacy) · [Roadmap](#roadmap)
+[Features](#features) · [How it works](#how-it-works) · [Training](#model-training) · [Performance](#model-performance) · [Tech stack](#tech-stack) · [Getting started](#getting-started) · [API](#api-reference) · [Privacy](#privacy) · [Roadmap](#roadmap)
 
 ## Features
 
@@ -62,16 +62,78 @@ flowchart LR
 4. Confidence is calibrated, and unclear results are marked **Not sure**.
 5. The loudness is estimated and checked against the local zone limit.
 
-## Model performance
+## Model training
 
-Histogram gradient boosting trained on [UrbanSound8K](https://urbansounddataset.weebly.com/urbansound8k.html), using log-mel, MFCC, spectral and chroma features.
+```mermaid
+flowchart LR
+    A["UrbanSound8K<br/>8,732 clips"] --> B["2 s windows<br/>1 s step"]
+    B --> C["Add noisy copies<br/>(training only)"]
+    C --> D["286 audio features"]
+    D --> E["Gradient boosting"]
+    E --> F["10-fold testing"]
+    F --> G["Confidence calibration"]
+    G --> H["Saved model"]
+```
+
+### 1. Data preparation
+
+- Audio is resampled to 22,050 Hz mono, using up to 4 seconds per clip.
+- Each clip is cut into overlapping 2-second windows.
+- Each training window gets one extra copy with white or pink noise (8 to 25 dB signal-to-noise), to copy real street recordings. Test data is never changed.
+
+### 2. Features (286 per window)
+
+Every window is first scaled to the same loudness, so the model learns the sound and not the volume.
+
+| Feature group | Values |
+|---|---|
+| Log-mel spectrogram (64 bands, mean and spread) | 128 |
+| MFCC (40 coefficients, mean and spread) | 80 |
+| MFCC change over time (first 20) | 40 |
+| Spectral contrast | 14 |
+| Chroma | 12 |
+| Centroid, bandwidth, roll-off, flatness, zero crossings, energy | 12 |
+
+### 3. Classifier
+
+`HistGradientBoostingClassifier` with 300 iterations, learning rate 0.08, L2 regularisation 1.0 and balanced class weights.
+
+### 4. Evaluation
+
+The model is tested with the dataset's **official 10 folds**: it trains on nine and is scored on the one it has not seen. A clip's answer is the average of its windows, the same way the server works.
+
+### 5. Calibration
+
+Temperature scaling (T = 1.84) makes the confidence score more trustworthy. Calibration error fell from 0.111 to 0.022.
+
+## Model performance
 
 | Metric | Value |
 |---|---|
-| Mean accuracy (official 10-fold cross-validation) | **73.96%** (± 6.69) |
+| Mean accuracy | **73.96%** (± 6.69) |
 | Clips evaluated | 8,732 |
-| Calibration error, before → after | 0.111 → 0.022 |
+| Classes | 10 |
 | Model file size | 5.46 MB |
+
+**Strongest:** gun shot (F1 0.92) and car horn (0.87). **Weakest:** air conditioner (0.54) and jackhammer (0.59).
+
+<details>
+<summary><b>Accuracy for each fold</b></summary>
+
+| Fold | Accuracy | |
+|---|---|---|
+| 1 | 69.19% | █████████████████████ |
+| 2 | 65.65% | ████████████████████ |
+| 3 | 61.95% | ███████████████████ |
+| 4 | 72.42% | ██████████████████████ |
+| 5 | 85.90% | ██████████████████████████ |
+| 6 | 76.18% | ███████████████████████ |
+| 7 | 77.21% | ███████████████████████ |
+| 8 | 74.81% | ██████████████████████ |
+| 9 | 75.37% | ███████████████████████ |
+| 10 | 80.88% | ████████████████████████ |
+
+</details>
 
 <details>
 <summary><b>Results for each class</b></summary>
@@ -104,12 +166,45 @@ Based on India's Noise Pollution (Regulation and Control) Rules, 2000. For guida
 
 ## Tech stack
 
-| Layer | Tools |
-|---|---|
-| Frontend | HTML, CSS, JavaScript, Leaflet |
-| Backend | Python, FastAPI, librosa, scikit-learn |
-| Data and sign-in | Turso, Firebase Authentication |
-| Hosting | Vercel (frontend), Render (backend) |
+**Machine learning and audio**
+
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
+![scikit](https://img.shields.io/badge/scikit--learn-1.6.1-F7931E?style=flat-square&logo=scikitlearn&logoColor=white)
+![librosa](https://img.shields.io/badge/librosa-audio-4B8BBE?style=flat-square)
+![NumPy](https://img.shields.io/badge/NumPy-arrays-013243?style=flat-square&logo=numpy&logoColor=white)
+![pandas](https://img.shields.io/badge/pandas-training-150458?style=flat-square&logo=pandas&logoColor=white)
+
+**Backend**
+
+![FastAPI](https://img.shields.io/badge/FastAPI-REST_API-009688?style=flat-square&logo=fastapi&logoColor=white)
+![Uvicorn](https://img.shields.io/badge/Uvicorn-ASGI-2F9E44?style=flat-square)
+![Turso](https://img.shields.io/badge/Turso-database-1EBC8F?style=flat-square)
+![JWT](https://img.shields.io/badge/JWT-auth-000000?style=flat-square&logo=jsonwebtokens&logoColor=white)
+
+**Frontend**
+
+![HTML5](https://img.shields.io/badge/HTML5-app-E34F26?style=flat-square&logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-styling-1572B6?style=flat-square)
+![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
+![Leaflet](https://img.shields.io/badge/Leaflet-1.9.4-199900?style=flat-square&logo=leaflet&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase-Auth_10.12-DD2C00?style=flat-square&logo=firebase&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8?style=flat-square&logo=pwa&logoColor=white)
+
+**Hosting**
+
+![Render](https://img.shields.io/badge/Render-backend-46E3B7?style=flat-square&logo=render&logoColor=black)
+![Vercel](https://img.shields.io/badge/Vercel-frontend-000000?style=flat-square&logo=vercel&logoColor=white)
+
+| Part | Tool | Used for |
+|---|---|---|
+| Audio capture | MediaRecorder, Web Audio API | Record and convert to 22,050 Hz mono WAV |
+| API | FastAPI, Uvicorn | Serve classification and community features |
+| Audio processing | librosa, NumPy | Features and A-weighted loudness |
+| Model | scikit-learn, joblib | Train, save and load the classifier |
+| Database | Turso over HTTP (httpx) | Users, readings, zones, complaints |
+| Sign-in | Firebase Authentication, PyJWT | Verify who the user is |
+| Maps | Leaflet, OpenStreetMap, Nominatim, Overpass | Map, place search and noise estimates |
+| Offline shell | Service worker | Open the app with a weak connection |
 
 ## Project structure
 
