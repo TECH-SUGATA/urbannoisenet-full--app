@@ -156,8 +156,13 @@ const rh=()=>{const v=$("#v");if(v&&S.user&&S.tab=="home"&&!S.more)home(v)};
 function splash(){app.innerHTML=`<div class="scr center" style="display:grid;place-content:center"><div class="stage live" style="height:200px"><i class="ring"></i><i class="ring"></i><i class="ring"></i><div class="av" style="width:90px;height:90px;z-index:2">UN</div></div><h1>UrbanNoiseNet</h1><p class="m">Listen to the city. Classify the noise.</p></div>`;ping();setTimeout(async()=>{const fu=await fbReady();if(!fu&&!tok())return auth();try{S.user=(await api("/auth/me")).user;S.tab="home";S.more=null;shell()}catch(e){if(e.status==401){setTok("");if(fbA)fbA.signOut()}auth();if(e.status!=401)toast(e.message)}},1500)}
 
 const GIC=`<svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 010-9.4l-7.9-6.1a24 24 0 000 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>`;
+const installed=()=>(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+let installEvt=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e});
+async function installApp(){if(installEvt){const e=installEvt;installEvt=null;e.prompt();return}
+const h=$("#dlh");if(h)h.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?"On iPhone or iPad: open this page in Safari, tap Share, then Add to Home Screen.":"Open your browser menu and choose Install app or Add to Home screen."}
 function auth(){const su=S.mode==="signup",fb=fbOn(),line='<i style="flex:1;height:1px;background:var(--line)"></i>';
-app.innerHTML=`<div class="scr"><h1>${su?"Create account":"Welcome back"}</h1><p class="m" style="margin-bottom:16px">${su?"Join to report noise and track complaints.":"Log in to your UrbanNoiseNet account."}</p>
+app.innerHTML=`<div class="scr"><div class="center" style="margin-bottom:18px"><img src="icons/icon-192.png" alt="UrbanNoiseNet logo" width="84" height="84" style="border-radius:22px"><div style="font-weight:800;font-size:19px;margin-top:8px">UrbanNoiseNet</div></div><h1>${su?"Create account":"Welcome back"}</h1><p class="m" style="margin-bottom:16px">${su?"Join to report noise and track complaints.":"Log in to your UrbanNoiseNet account."}</p>
 <div class="seg"><button class="${!su?"on":""}" data-m="login">Log in</button><button class="${su?"on":""}" data-m="signup">Sign up</button></div>
 ${su?`<div class="seg"><button class="${S.role=="citizen"?"on":""}" data-r="citizen">Citizen</button><button class="${S.role=="officer"?"on":""}" data-r="officer">Officer</button></div>`:""}
 <div id="f">${su?`<label>Full name</label><input id="nm" autocomplete="name" placeholder="Your name">`:""}
@@ -169,7 +174,8 @@ ${S.authOn===false?`<p style="color:var(--warn);margin-bottom:10px">Accounts are
 <button class="btn" id="go" style="background:linear-gradient(90deg,#6366f1,#0ea5e9);color:#fff;margin-top:${!su&&fb?0:14}px">${su?"Create account":"Log in"}</button>
 ${!su&&fb?`<p class="m center" style="margin-top:12px"><a href="#" id="fp">Forgot password?</a></p>`:""}
 ${fb?`<div style="display:flex;align-items:center;gap:12px;margin:18px 0;font-size:12px;letter-spacing:.12em;opacity:.7">${line}OR CONTINUE WITH${line}</div><button class="btn g" id="gg" style="display:flex;gap:10px;align-items:center;justify-content:center">${GIC}Continue with Google</button>`:""}
-<p class="m center" style="margin-top:14px">${fb?"Sign-in is handled by Firebase. We never see your password.":"Your account is saved on the server. Passwords are stored hashed, never as plain text."}</p></div><div id="toast"></div>`;
+<p class="m center" style="margin-top:14px">${fb?"Sign-in is handled by Firebase. We never see your password.":"Your account is saved on the server. Passwords are stored hashed, never as plain text."}</p>${installed()?"":`<button class="btn g" id="dl" style="margin-top:18px">⬇ Download app</button><p class="m center" id="dlh" style="margin-top:8px"></p>`}</div><div id="toast"></div>`;
+const dl=$("#dl");if(dl)dl.onclick=installApp;
 document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;auth()});
 document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{S.role=b.dataset.r;auth()});
 $("#eye").onclick=()=>{const p=$("#pw"),h=p.type=="password";p.type=h?"text":"password";$("#eye").textContent=h?"Hide":"Show"};
