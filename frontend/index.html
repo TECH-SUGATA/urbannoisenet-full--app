@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UrbanNoiseNet</title>
-<meta name="theme-color" content="#060d12">
+<meta name="theme-color" content="#0a0920">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -567,6 +567,211 @@ splash();
     document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { S.tab = b.dataset.t; S.more = null; shell(); });
     ({home,map:mapv,complaints,analytics,more})[S.tab]($("#v"));
     refreshSrv();
+  };
+})();
+</script>
+<style>
+/* Premium theme: indigo night with violet, aqua and coral accents */
+:root{--bg:#0a0920;--card:#14122e;--card2:#1d1a42;--line:rgba(170,160,255,.16);--tx:#f1efff;--mut:#9d99c4;--ac:#a594ff;--ac2:rgba(165,148,255,.14);--on:#14103a;--aqua:#37e2d0;--coral:#ff7d9c;--ok:#37e2d0;--warn:#ffbe5c;--bad:#ff6b7d}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4f3fd;--card:#fff;--card2:#faf9ff;--line:rgba(60,45,140,.12);--tx:#17123d;--mut:#625d8a;--ac:#5a43dd;--ac2:rgba(90,67,221,.09);--on:#fff;--aqua:#00877b;--coral:#c8365f;--ok:#00877b;--warn:#a85d00;--bad:#c22f45}}
+body{background:radial-gradient(70% 45% at 0% 0%,color-mix(in srgb,var(--ac),transparent 74%),transparent 70%),radial-gradient(70% 45% at 100% 12%,color-mix(in srgb,var(--aqua),transparent 84%),transparent 70%),radial-gradient(90% 40% at 50% 108%,color-mix(in srgb,var(--coral),transparent 86%),transparent 70%),var(--bg)}
+.top{background:color-mix(in srgb,var(--card),transparent 45%);backdrop-filter:blur(16px)}
+.top b{font-size:18px;background:linear-gradient(90deg,var(--ac),var(--aqua));-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo{background:linear-gradient(135deg,var(--aqua),var(--ac) 60%,var(--coral));color:#0a0920}
+h1,h2{letter-spacing:-.03em}h2{font-size:22px;font-weight:800}
+.card{border-radius:22px;background:linear-gradient(165deg,color-mix(in srgb,var(--card2),transparent 8%),color-mix(in srgb,var(--card),transparent 12%));box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 18px 36px -24px rgba(5,0,40,.75)}
+.btn{background:linear-gradient(100deg,var(--ac),color-mix(in srgb,var(--ac),var(--aqua) 65%));box-shadow:0 14px 28px -14px var(--ac)}
+.btn.g{background:var(--ac2);border:1px solid var(--line);box-shadow:none}
+nav{margin:0 12px calc(10px + env(safe-area-inset-bottom,0px));padding:4px;border:1px solid var(--line);border-radius:24px;box-shadow:0 16px 34px -18px rgba(5,0,40,.8)}
+nav button{border-radius:19px;padding:9px 2px 8px}
+nav button.on{background:var(--ac2)}nav button.on::before{display:none}
+.stage{height:280px}
+.ring{border-color:var(--ac)}.ring:nth-child(2){border-color:var(--aqua)}.ring:nth-child(3){border-color:var(--coral)}
+.go{width:150px;height:150px;color:#fff;text-shadow:0 1px 8px rgba(20,10,80,.6);background:conic-gradient(from 210deg,#37c9d8,#7b62f5,#e0609a,#7b62f5,#37c9d8);box-shadow:0 0 0 9px var(--ac2),0 0 70px -8px var(--ac),0 0 0 1px rgba(255,255,255,.25) inset}
+.go svg{display:block;margin:0 auto 4px}
+.pill{font-weight:600}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.viz{width:100%;height:80px;display:block;margin-top:4px}
+.gauge{display:block;margin:6px auto 0;width:210px;max-width:100%}
+.gauge text{fill:var(--tx);font-family:inherit;text-anchor:middle}
+.safe{display:flex;gap:12px;align-items:center;margin:12px 0;padding:12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--c),transparent 55%);background:color-mix(in srgb,var(--c),transparent 89%)}
+.safe svg{flex:none;color:var(--c)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stats div{border:1px solid var(--line);border-radius:18px;padding:12px 6px;text-align:center;background:var(--card)}
+.stats b{display:block;font-size:22px;font-weight:800;letter-spacing:-.03em}
+.dbar{display:flex;align-items:flex-end;gap:3px;height:96px;margin-top:10px}
+.dbar i{flex:1;max-width:22px;border-radius:5px 5px 2px 2px}
+.go:focus-visible{outline-offset:12px}
+</style>
+<script>
+/* Premium add-on: live spectrum, level gauge, hearing safety, share card and noise diary.
+   Everything here uses only this phone's own recordings. */
+(function () {
+  LEV[0][1] = "var(--ok)"; BANDS[0][1] = "var(--ok)";
+  const COL = d => d < 55 ? "var(--ok)" : d < 70 ? "#d9c24a" : d < 85 ? "var(--warn)" : "var(--bad)";
+  const HEX = d => d < 55 ? "#37e2d0" : d < 70 ? "#e8d25a" : d < 85 ? "#ffbe5c" : "#ff6b7d";
+  const MIC = ic('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>').replace(/width="22" height="22"/, 'width="34" height="34"');
+  const EAR = ic('<path d="M6 9a6 6 0 1 1 12 0c0 3-3 4-3 7a3 3 0 0 1-5.5 1.6"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0"/>');
+  const title = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const label = r => other(r) || (r.uncertain ? (r.uncertain_reason == "too_quiet" ? "too quiet" : "unclear") : nice(r.classification));
+
+  /* Hearing safety: NIOSH limit, 85 dB(A) for 8 hours, time halves every +3 dB. */
+  const safeTime = d => { const m = 480 / Math.pow(2, (d - 85) / 3); return m >= 60 ? +(m / 60).toFixed(1) + " hours" : m >= 1 ? Math.round(m) + " minutes" : "under 1 minute"; };
+  const safety = x => { const d = Math.round(x); return d < 70 ? ["var(--ok)", "Comfortable level", "Not a risk to your hearing."]
+    : d < 85 ? ["var(--warn)", "Loud, but below the 8-hour limit", "Under 85 dB(A). Take quiet breaks if it goes on for long."]
+    : ["var(--bad)", "Safe for about " + safeTime(d) + " a day", "Without ear protection. Move away or cover your ears."]; };
+
+  function gauge(d) {
+    const p = Math.max(0, Math.min(1, (d - 30) / 80)), arc = "M25 110 A80 80 0 1 1 185 110";
+    return `<svg class="gauge" viewBox="0 0 210 126" role="img" aria-label="About ${Math.round(d)} decibels">
+      <path d="${arc}" fill="none" stroke="var(--line)" stroke-width="14" stroke-linecap="round"/>
+      <path d="${arc}" fill="none" stroke="${COL(d)}" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="${(p * 100).toFixed(1)} 100"/>
+      <text x="105" y="96" font-size="44" font-weight="800">${Math.round(d)}</text>
+      <text x="105" y="116" font-size="12" style="fill:var(--mut)">dB(A) estimate</text></svg>`;
+  }
+
+  /* ---------- Noise diary (stored on this device only) ---------- */
+  const key = () => "unn_diary_" + ((S.user && (S.user.email || S.user.name)) || "");
+  const diary = () => { try { const a = JSON.parse(ls.get(key()) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const save = a => ls.set(key(), JSON.stringify(a.slice(-200)));
+  const avgDb = a => a.length ? Math.round(10 * Math.log10(a.reduce((s, x) => s + Math.pow(10, x.db / 10), 0) / a.length)) : null;
+  const today = () => diary().filter(x => new Date(x.t).toDateString() == new Date().toDateString());
+
+  const listen0 = listen;
+  listen = async function () {
+    const before = S.res;
+    await listen0();
+    const r = S.res;
+    if (!r || r === before || r.demo) return;
+    r._t = Date.now();
+    const a = diary();
+    a.push({ t: r._t, c: label(r), db: Math.round(r.level_db_est), conf: Math.round(r.confidence) });
+    save(a); rh();
+  };
+  const hear0 = hearMore;
+  hearMore = async function (r, wav) {
+    await hear0(r, wav);
+    if (!r._t) return;
+    const a = diary(), e = a.find(x => x.t === r._t);
+    if (e) { e.c = label(r); save(a); }
+  };
+
+  /* ---------- Share card ---------- */
+  async function share(r) {
+    const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+    const g = c.getContext("2d"), d = Math.round(r.level_db_est), F = '"Bricolage Grotesque",system-ui,sans-serif';
+    try { await document.fonts.load("800 80px " + F); } catch (e) {}
+    let bg = g.createLinearGradient(0, 0, 1080, 1350); bg.addColorStop(0, "#241a66"); bg.addColorStop(.55, "#0d0b2b"); bg.addColorStop(1, "#3a1640");
+    g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+    g.textAlign = "center"; g.fillStyle = "#a594ff"; g.font = "800 52px " + F; g.fillText("UrbanNoiseNet", 540, 130);
+    g.lineCap = "round"; g.lineWidth = 44;
+    const a0 = Math.PI * .85, a1 = Math.PI * 2.15, p = Math.max(.01, Math.min(1, (d - 30) / 80));
+    g.strokeStyle = "rgba(255,255,255,.12)"; g.beginPath(); g.arc(540, 550, 300, a0, a1); g.stroke();
+    g.strokeStyle = HEX(d); g.beginPath(); g.arc(540, 550, 300, a0, a0 + (a1 - a0) * p); g.stroke();
+    g.fillStyle = "#fff"; g.font = "800 210px " + F; g.fillText(d, 540, 610);
+    g.fillStyle = "#b9b5e0"; g.font = "400 40px " + F; g.fillText("dB(A), phone estimate", 540, 680);
+    const name = title(label(r)); let size = 86; do { g.font = "800 " + size + "px " + F; size -= 4; } while (g.measureText(name).width > 960 && size > 36);
+    g.fillStyle = "#fff"; g.fillText(name, 540, 935);
+    g.fillStyle = "#b9b5e0"; g.font = "400 40px " + F;
+    if (!r.uncertain && !other(r)) g.fillText("Model confidence " + Math.round(r.confidence) + "%", 540, 1010);
+    g.fillStyle = HEX(d); g.font = "600 42px " + F; g.fillText(safety(d)[1], 540, 1110);
+    g.fillStyle = "#8e89ba"; g.font = "400 34px " + F; g.fillText(new Date(r._t || Date.now()).toLocaleString(), 540, 1225);
+    g.fillText(location.host, 540, 1280);
+    const blob = await new Promise(res => c.toBlob(res, "image/png"));
+    const file = new File([blob], "urbannoisenet-result.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: "My noise reading" }); return; }
+      catch (e) { if (e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+    toast("Result card saved");
+  }
+
+  /* ---------- Live spectrum while recording ---------- */
+  const meter0 = meter;
+  meter = function (st) {
+    const stop = meter0(st);
+    let ac, raf, on = true;
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      const an = ac.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .75;
+      ac.createMediaStreamSource(st).connect(an); if (ac.resume) ac.resume();
+      const f = new Uint8Array(an.frequencyBinCount);
+      const draw = () => {
+        if (!on) return; raf = requestAnimationFrame(draw);
+        const c = $("#viz"); if (!c) return;
+        const w = c.width = c.clientWidth * 2, h = c.height = c.clientHeight * 2, g = c.getContext("2d");
+        an.getByteFrequencyData(f);
+        const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#37e2d0"); gr.addColorStop(.5, "#a594ff"); gr.addColorStop(1, "#ff7d9c");
+        g.strokeStyle = gr; g.lineCap = "round"; const n = 40, s = w / n; g.lineWidth = s * .55;
+        for (let i = 0; i < n; i++) {
+          const k = Math.abs(i - (n - 1) / 2) | 0, v = f[2 + k * 3] / 255, len = Math.max(2, v * v * (h - s));
+          g.beginPath(); g.moveTo(s * i + s / 2, (h - len) / 2); g.lineTo(s * i + s / 2, (h + len) / 2); g.stroke();
+        }
+      };
+      draw();
+    } catch (e) {}
+    return () => { on = false; cancelAnimationFrame(raf); if (ac) ac.close(); stop(); };
+  };
+
+  /* ---------- Home screen ---------- */
+  const home0 = home;
+  home = function (v) {
+    home0(v);
+    const b = $("#st");
+    if (b && !S.busy) b.innerHTML = MIC + "Start";
+    const lvt = $("#lvt");
+    if (lvt) lvt.insertAdjacentHTML("afterend", '<canvas class="viz" id="viz" aria-hidden="true"></canvas>');
+    const r = S.res, card = v.querySelector(".big") && v.querySelector(".big").closest(".card");
+    if (card && r && !r.demo) {
+      const s = safety(r.level_db_est);
+      card.querySelector(".big").insertAdjacentHTML("beforebegin", gauge(r.level_db_est));
+      card.querySelector(".big").style.textAlign = "center";
+      const conf = [...card.querySelectorAll(".row.m")].find(x => x.textContent.startsWith("Confidence"));
+      if (conf) conf.insertAdjacentHTML("afterend", `<div class="safe" style="--c:${s[0]}">${EAR}<div><b>${s[1]}</b><div class="m">${s[2]}</div></div></div><button class="btn" id="sh" style="margin-bottom:12px">Share result card</button>`);
+      const sh = $("#sh"); if (sh) sh.onclick = () => share(r).catch(() => toast("Could not create the card"));
+    }
+    const t = today(), peak = t.length ? Math.max(...t.map(x => x.db)) : null;
+    const at = card || (v.querySelector("#viz") ? v.querySelector("#viz").parentElement : v.querySelector(".stage").nextElementSibling);
+    at.insertAdjacentHTML("afterend", `<div class="card" id="dc" style="cursor:pointer;margin-top:${card ? 0 : 14}px" tabindex="0" role="button">
+      <div class="row"><b>Your noise diary</b><span class="pill">${diary().length} saved ›</span></div>
+      ${t.length ? `<div class="row m" style="margin-top:8px"><span>Today: ${t.length} reading${t.length > 1 ? "s" : ""}</span><span>Average ${avgDb(t)} dB</span><span>Loudest ${peak} dB</span></div>` : `<p class="m" style="margin-top:6px">No readings today. Tap Start and your results are saved here.</p>`}</div>`);
+    const dc = $("#dc"), open = () => { S.tab = "more"; S.more = "diary"; shell(); };
+    dc.onclick = open; dc.onkeydown = e => { if (e.key == "Enter") open(); };
+  };
+
+  /* ---------- Diary page ---------- */
+  pages.diary = () => {
+    const a = diary();
+    if (!a.length) return `<h2>Noise diary</h2><div class="card center"><p>Nothing saved yet.</p><p class="m">Go to Home and tap Start. Each real result is saved on this phone.</p></div>`;
+    const top = Object.entries(a.reduce((m, x) => (m[x.c] = (m[x.c] || 0) + 1, m), {})).sort((x, y) => y[1] - x[1]).slice(0, 4);
+    const last = a.slice(-30);
+    return `<h2>Noise diary</h2>
+    <div class="stats"><div><b>${a.length}</b><span class="m">readings</span></div><div><b>${avgDb(a)}</b><span class="m">average dB</span></div><div><b style="color:${COL(Math.max(...a.map(x => x.db)))}">${Math.max(...a.map(x => x.db))}</b><span class="m">loudest dB</span></div></div>
+    <div class="card"><b>Last ${last.length} reading${last.length > 1 ? "s" : ""}</b><div class="dbar">${last.map(x => `<i style="height:${Math.max(6, Math.min(100, (x.db - 30) / 70 * 100))}%;background:${HEX(x.db)}" title="${x.db} dB, ${esc(x.c)}"></i>`).join("")}</div>
+    <div class="lg">${LEV.map((l, i) => `<span><i style="background:${LEVC[i]}"></i>${l[0]}</span>`).join("")}</div></div>
+    <div class="card"><b>What you hear most</b>${top.map(x => `<div style="margin-top:10px"><div class="row"><span>${esc(title(x[0]))}</span><span class="m">${x[1]} time${x[1] > 1 ? "s" : ""}</span></div><div class="trk"><i style="width:${x[1] / top[0][1] * 100}%;background:linear-gradient(90deg,var(--aqua),var(--ac))"></i></div></div>`).join("")}</div>
+    <div class="card"><b>History</b>${a.slice(-20).reverse().map(x => `<div class="row" style="padding:9px 0;border-top:1px solid var(--line);margin-top:4px"><div><b>${esc(title(x.c))}</b><div class="m">${new Date(x.t).toLocaleString()}</div></div><span class="pill" style="color:${COL(x.db)}">${x.db} dB</span></div>`).join("")}</div>
+    <div class="row"><button class="btn g" id="dx">Delete all</button><button class="btn" id="de">Export CSV</button></div>
+    <p class="m center" style="margin-top:10px">Saved on this phone only. Levels are phone estimates.</p>`;
+  };
+  const more0 = more;
+  more = function (v) {
+    more0(v);
+    if (!S.more) {
+      v.querySelector("h2").insertAdjacentHTML("afterend", `<div class="card row" id="dn" style="cursor:pointer" tabindex="0" role="button"><div><b>Noise diary</b><div class="m">Your saved readings and trends</div></div><span class="m">›</span></div>`);
+      const n = $("#dn"), open = () => { S.more = "diary"; more(v); };
+      n.onclick = open; n.onkeydown = e => { if (e.key == "Enter") open(); };
+      return;
+    }
+    if (S.more != "diary" || !$("#de")) return;
+    $("#de").onclick = () => {
+      const q = s => '"' + String(s).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
+      const l = document.createElement("a");
+      l.href = URL.createObjectURL(new Blob(["time,sound,dBA_estimate,confidence\n" + diary().map(x => [new Date(x.t).toISOString(), q(x.c), x.db, x.conf].join(",")).join("\n")], { type: "text/csv" }));
+      l.download = "urbannoisenet-diary.csv"; l.click();
+    };
+    $("#dx").onclick = () => { if (confirm("Delete all readings saved on this phone?")) { ls.del(key()); more(v); } };
   };
 })();
 </script>
