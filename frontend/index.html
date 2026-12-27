@@ -775,5 +775,225 @@ nav button.on{background:var(--ac2)}nav button.on::before{display:none}
   };
 })();
 </script>
+<style>
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 14px}
+.tile{border:1px solid var(--line);border-radius:20px;padding:14px 6px 12px;background:var(--card);cursor:pointer;text-align:center;font-weight:600;font-size:13px;line-height:1.25}
+.tile span{width:42px;height:42px;border-radius:14px;margin:0 auto 8px;display:grid;place-items:center;color:#14103a;background:linear-gradient(135deg,var(--c),#a594ff)}
+.tile small{display:block;font-weight:400;color:var(--mut);font-size:11px;margin-top:2px}
+.num{font-size:76px;font-weight:800;letter-spacing:-.05em;line-height:1}
+.graph{width:100%;height:110px;display:block;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1px solid var(--line);border-radius:99px;padding:8px 13px;background:none;cursor:pointer;color:var(--mut);font-size:13px}
+.chip[aria-pressed="true"]{background:var(--ac2);color:var(--tx);border-color:var(--ac)}
+.alert{border:2px solid var(--coral);background:color-mix(in srgb,var(--coral),transparent 80%);border-radius:22px;padding:18px;text-align:center;margin-bottom:14px;animation:fl .7s ease-in-out 6}
+.alert b{display:block;font-size:26px;font-weight:800}
+@keyframes fl{50%{background:color-mix(in srgb,var(--coral),transparent 45%)}}
+@media (prefers-reduced-motion:reduce){.alert{animation:none}}
+table.rep{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+.rep td,.rep th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+@media print{
+  :root,:root:not([data-theme="dark"]){--card:#fff;--card2:#fff;--line:#ccc;--tx:#111;--mut:#444}
+  body{background:#fff!important;color:#111}
+  .noprint,#bk,#toast{display:none!important}
+  .card{box-shadow:none;background:#fff}
+}
+</style>
+<script>
+/* Tools add-on: Sound Guard (live alerts), live decibel meter with quiet check, and a printable noise report. */
+(function () {
+  const key = () => "unn_diary_" + ((S.user && (S.user.email || S.user.name)) || "");
+  const diary = () => { try { const a = JSON.parse(ls.get(key()) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const save = a => ls.set(key(), JSON.stringify(a.slice(-200)));
+  const avg = a => Math.round(10 * Math.log10(a.reduce((s, d) => s + Math.pow(10, d / 10), 0) / a.length));
+  const title = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const col = d => d < 55 ? "var(--ok)" : d < 70 ? "#d9c24a" : d < 85 ? "var(--warn)" : "var(--bad)";
+
+  /* ---------- shared microphone session ---------- */
+  let live = null, gen = 0;
+  function stopLive() { gen++; if (live) { const l = live; live = null; l.stop(); } }
+
+  /* A-weighting (IEC 61672 poles) as first-order filters, so levels match dB(A) used by the server. */
+  function aWeight(ac) {
+    const K = 2 * ac.sampleRate, w = f => 2 * Math.PI * f;
+    const hp = f => ac.createIIRFilter([K / (K + w(f)), -K / (K + w(f))], [1, (w(f) - K) / (K + w(f))]);
+    const lp = f => ac.createIIRFilter([w(f) / (K + w(f)), w(f) / (K + w(f))], [1, (w(f) - K) / (K + w(f))]);
+    const chain = [hp(20.6), hp(20.6), hp(107.7), hp(737.9), lp(12194), lp(12194)], g = ac.createGain();
+    g.gain.value = Math.pow(10, 2 / 20);
+    chain.reduce((a, b) => (a.connect(b), b)).connect(g);
+    return [chain[0], g];
+  }
+
+  /* onBlock(dBA, rawSamples, sampleRate) is called about ten times a second. */
+  async function openMic(onBlock) {
+    stopLive(); const me = gen;
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    if (me !== gen) { st.getTracks().forEach(t => t.stop()); return false; }
+    const ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.resume) ac.resume();
+    const src = ac.createMediaStreamSource(st), [first, last] = aWeight(ac), pr = ac.createScriptProcessor(4096, 2, 1);
+    const merge = ac.createChannelMerger(2); src.connect(merge, 0, 0); src.connect(first); last.connect(merge, 0, 1); merge.connect(pr); pr.connect(ac.destination);
+    const offset = parseFloat(ls.get("unn_cal")) || 94;
+    pr.onaudioprocess = e => {
+      const raw = e.inputBuffer.getChannelData(0), a = e.inputBuffer.getChannelData(1); let p = 0;
+      for (const x of a) p += x * x;
+      onBlock(Math.max(20, Math.min(130, offset + 10 * Math.log10(p / a.length + 1e-12))), raw, ac.sampleRate);
+    };
+    let lock = null; try { if (navigator.wakeLock) lock = await navigator.wakeLock.request("screen"); } catch (e) {}
+    const l = { stop: () => { pr.onaudioprocess = null; st.getTracks().forEach(t => t.stop()); ac.close(); if (lock) lock.release().catch(() => {}); } };
+    if (me !== gen) { l.stop(); return false; }
+    live = l; return true;
+  }
+  const micError = () => toast("Microphone is blocked. Allow it in your browser settings.");
+
+  /* ---------- Live meter + quiet check ---------- */
+  pages.live = () => `<h2>Live decibel meter</h2>
+    <div class="card center"><div class="num" id="ln">--</div><div class="m">dB(A), phone estimate</div>
+    <canvas class="graph" id="lg" aria-label="Loudness over the last 30 seconds" role="img"></canvas>
+    <div class="stats" style="margin:12px 0 0"><div><b id="lmin">--</b><span class="m">lowest</span></div><div><b id="lav">--</b><span class="m">average</span></div><div><b id="lmax">--</b><span class="m">highest</span></div></div></div>
+    <button class="btn" id="lgo" style="margin-bottom:14px">Start meter</button>
+    <div class="card"><b>Is this place quiet enough?</b><div id="lq"><p class="m">Run the meter for 30 seconds and stay quiet. You get an answer for sleep, study and talking.</p></div></div>
+    <div class="card"><div class="row"><b>Vibrate when louder than</b><span class="pill" id="ltv">${S.thr} dB</span></div>
+    <input type="range" id="lt" min="50" max="100" value="${S.thr}" aria-label="Loudness alert level" style="padding:0;background:none;border:0;margin:10px 0 0"></div>
+    <button class="btn g" id="ls" disabled>Save average to diary</button>`;
+  S.thr = +ls.get("unn_thr") || 85;
+
+  function bindLive() {
+    const root = $("#lgo"); let all = [], trace = [], buzz = 0, done = false, elapsed = 0;
+    $("#lt").oninput = e => { S.thr = +e.target.value; ls.set("unn_thr", String(S.thr)); $("#ltv").textContent = S.thr + " dB"; };
+    const draw = () => {
+      const c = $("#lg"); if (!c) return;
+      const w = c.width = c.clientWidth * 2, h = c.height = c.clientHeight * 2, g = c.getContext("2d"), Y = d => h - 8 - (Math.max(30, Math.min(110, d)) - 30) / 80 * (h - 16);
+      g.strokeStyle = "rgba(255,125,156,.7)"; g.setLineDash([10, 10]); g.lineWidth = 2; g.beginPath(); g.moveTo(0, Y(S.thr)); g.lineTo(w, Y(S.thr)); g.stroke(); g.setLineDash([]);
+      const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#37e2d0"); gr.addColorStop(1, "#a594ff");
+      g.strokeStyle = gr; g.lineWidth = 5; g.lineJoin = "round"; g.beginPath();
+      trace.forEach((d, i) => g[i ? "lineTo" : "moveTo"](i / 299 * w, Y(d))); g.stroke();
+    };
+    const verdict = d => `<div style="margin-top:6px">${[["Sleep", 40], ["Study or work", 50], ["Easy talking", 65]].map(x => `<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><span>${x[0]}</span><span class="pill ${d <= x[1] ? "" : "b"}">${d <= x[1] ? "Good" : "Too loud"}</span></div>`).join("")}<p class="m">Average ${d} dB(A) over 30 seconds. A rough guide, since phone microphones are least accurate in quiet rooms.</p></div>`;
+    const end = () => { stopLive(); root.textContent = "Start meter"; root.dataset.on = ""; };
+    root.onclick = async () => {
+      if (root.dataset.on) return end();
+      all = []; trace = []; done = false; elapsed = 0;
+      try {
+        const ok = await openMic((db, raw, sr) => {
+          if (!$("#ln")) return stopLive();
+          all.push(db); if (all.length > 6000) all.shift(); trace.push(db); if (trace.length > 300) trace.shift(); elapsed += raw.length / sr;
+          $("#ln").textContent = Math.round(db); $("#ln").style.color = col(db);
+          $("#lmin").textContent = Math.round(Math.min(...all)); $("#lmax").textContent = Math.round(Math.max(...all)); $("#lav").textContent = avg(all); $("#ls").disabled = false;
+          if (db > S.thr && Date.now() - buzz > 3000) { buzz = Date.now(); if (navigator.vibrate) navigator.vibrate(200); }
+          if (!done) { if (elapsed >= 30) { done = true; $("#lq").innerHTML = verdict(avg(all)); } else $("#lq").innerHTML = `<p class="m" style="margin-top:6px">Checking... ${Math.ceil(30 - elapsed)} seconds left</p>`; }
+          draw();
+        });
+        if (ok) { root.textContent = "Stop meter"; root.dataset.on = "1"; }
+      } catch (e) { micError(); }
+    };
+    $("#ls").onclick = () => { if (!all.length) return; const a = diary(); a.push({ t: Date.now(), c: "live meter", db: avg(all), conf: "" }); save(a); toast("Saved to your diary"); };
+  }
+
+  /* ---------- Sound Guard ---------- */
+  const WATCH = [["siren", "Siren", /siren|ambulance|fire engine|police car/i], ["alarm", "Smoke or fire alarm", /smoke detector|fire alarm/i], ["horn", "Vehicle horn", /car horn|vehicle horn|air horn/i], ["baby", "Baby crying", /baby cry|infant cry/i], ["bell", "Doorbell", /doorbell|ding-dong/i], ["knock", "Knocking", /^knock$/i], ["dog", "Dog barking", /^(dog|bark)$/i], ["glass", "Glass breaking", /^shatter$/i]];
+  const chosen = () => { try { const a = JSON.parse(ls.get("unn_watch")); if (Array.isArray(a)) return a; } catch (e) {} return ["siren", "alarm", "horn", "baby", "bell"]; };
+  pages.guard = () => `<h2>Sound Guard</h2><p class="m" style="margin-bottom:12px">Your phone listens and warns you when it hears a sound you chose. Audio stays on your phone.</p>
+    <div id="ga" aria-live="assertive"></div>
+    <div class="stage" id="gs" style="height:220px"><i class="ring"></i><i class="ring"></i><button class="go" id="gb" style="width:130px;height:130px">Start</button></div>
+    <p class="m center" id="gt" style="margin-bottom:14px">Keep this screen open while it listens.</p>
+    <div class="card"><b>Warn me about</b><div class="chips">${WATCH.map(w => `<button class="chip" data-w="${w[0]}" aria-pressed="${chosen().includes(w[0])}">${w[1]}</button>`).join("")}</div></div>
+    <div class="card"><b>Heard this session</b><div id="gl"><p class="m">Nothing yet.</p></div></div>
+    <p class="m center">Sound Guard can miss sounds or give false warnings. Do not use it in place of a real smoke alarm or for your safety.</p>`;
+
+  function bindGuard() {
+    const btn = $("#gb");
+    document.querySelectorAll("[data-w]").forEach(c => c.onclick = () => { const s = new Set(chosen()); s.has(c.dataset.w) ? s.delete(c.dataset.w) : s.add(c.dataset.w); ls.set("unn_watch", JSON.stringify([...s])); c.setAttribute("aria-pressed", s.has(c.dataset.w)); });
+    const off = msg => { stopLive(); btn.textContent = "Start"; btn.dataset.on = ""; btn.disabled = false; $("#gs").classList.remove("live"); $("#gt").textContent = msg || "Keep this screen open while it listens."; };
+    btn.onclick = async () => {
+      if (btn.dataset.on) return off();
+      btn.disabled = true; btn.textContent = "Loading"; const me = gen; let model;
+      try { model = await yamnet(); } catch (e) { if (btn.isConnected) off("Could not load the sound list. Check your internet and try again."); return; }
+      if (!btn.isConnected || me !== gen) return;
+      let buf = null, n = 0, since = 0; const last = {}, log = [];
+      try {
+        const ok = await openMic((db, raw, sr) => {
+          if (!$("#gt")) return stopLive();
+          if (!buf) buf = new Float32Array(Math.round(sr * 1.5));
+          buf.copyWithin(0, raw.length); buf.set(raw, buf.length - raw.length); n += raw.length; since += raw.length;
+          if (n < buf.length || since < sr * .75) return; since = 0;
+          let out; try { out = model.classify(buf.slice(), sr); } catch (e) { return off("Listening stopped because of an error."); }
+          const best = {}; out.forEach(w => w.classifications[0].categories.forEach(k => { best[k.categoryName] = Math.max(best[k.categoryName] || 0, k.score); }));
+          const top = Object.entries(best).sort((a, b) => b[1] - a[1])[0];
+          $("#gt").textContent = "Listening. " + Math.round(db) + " dB" + (top && top[1] > .2 ? ", sounds like " + top[0].toLowerCase() : "");
+          const want = chosen();
+          WATCH.forEach(w => {
+            if (!want.includes(w[0]) || Date.now() - (last[w[0]] || 0) < 10000 || !Object.entries(best).some(x => x[1] >= .25 && w[2].test(x[0]))) return;
+            last[w[0]] = Date.now(); log.unshift([w[1], new Date().toLocaleTimeString()]);
+            if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400]);
+            $("#ga").innerHTML = `<div class="alert"><b>${w[1]}</b><span>Heard at ${log[0][1]}</span></div>`;
+            $("#gl").innerHTML = log.slice(0, 10).map(x => `<div class="row" style="padding:8px 0;border-top:1px solid var(--line);margin-top:6px"><b>${x[0]}</b><span class="m">${x[1]}</span></div>`).join("");
+          });
+        });
+        if (ok) { btn.disabled = false; btn.textContent = "Stop"; btn.dataset.on = "1"; $("#gs").classList.add("live"); $("#gt").textContent = "Listening..."; }
+      } catch (e) { micError(); off(); }
+    };
+  }
+
+  /* ---------- Noise evidence report ---------- */
+  S.rep = "all";
+  pages.report = () => {
+    const a = diary().filter(x => S.rep == "all" || Date.now() - x.t < (S.rep == "day" ? 864e5 : 7 * 864e5));
+    const seg = `<div class="seg noprint">${[["day", "24 hours"], ["week", "7 days"], ["all", "All"]].map(x => `<button data-rp="${x[0]}" class="${S.rep == x[0] ? "on" : ""}">${x[1]}</button>`).join("")}</div>`;
+    if (!a.length) return `<h2>Noise report</h2>${seg}<div class="card center"><p>No readings for this period.</p><p class="m">Record sounds on the Home screen first.</p></div>`;
+    const loud = a.filter(x => x.db >= 70).length;
+    return `<h2>Noise report</h2>${seg}
+    <div class="card"><b>UrbanNoiseNet noise report</b><div class="m">Prepared by ${esc(S.user.name)} on ${new Date().toLocaleString()}</div>
+    <div class="m">Period: ${new Date(a[0].t).toLocaleString()} to ${new Date(a[a.length - 1].t).toLocaleString()}</div></div>
+    <div class="stats"><div><b>${avg(a.map(x => x.db))}</b><span class="m">average dB</span></div><div><b>${Math.max(...a.map(x => x.db))}</b><span class="m">highest dB</span></div><div><b>${loud}/${a.length}</b><span class="m">70 dB or more</span></div></div>
+    <div class="card"><table class="rep"><tr><th>Date and time</th><th>Sound</th><th>dB(A)</th></tr>${a.map(x => `<tr><td>${new Date(x.t).toLocaleString()}</td><td>${esc(title(x.c))}</td><td>${x.db}</td></tr>`).join("")}</table>
+    <p class="m" style="margin-top:10px">Levels are estimates from a phone microphone, not from a certified sound level meter. Sound names come from an automatic model and can be wrong.</p></div>
+    <button class="btn noprint" id="rp">Print or save as PDF</button>`;
+  };
+
+  /* ---------- wiring ---------- */
+  const open = p => { S.tab = "more"; S.more = p; shell(); };
+  const TOOLS = [["guard", "Sound Guard", "Live warnings", "#ff7d9c", ic('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 11v2M12 9v6M15 11v2"/>')], ["live", "Live meter", "Quiet check", "#37e2d0", ic('<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-5"/>')], ["report", "Noise report", "PDF proof", "#ffbe5c", ic('<path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>')]];
+  const home1 = home;
+  home = function (v) {
+    home1(v);
+    if (S.busy) return;
+    v.querySelector(".stage").nextElementSibling.insertAdjacentHTML("afterend", `<div class="tiles">${TOOLS.map(t => `<button class="tile" data-tool="${t[0]}" style="--c:${t[3]}"><span>${t[4]}</span>${t[1]}<small>${t[2]}</small></button>`).join("")}</div>`);
+    v.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => open(b.dataset.tool));
+    const sh = $("#sh"), r = S.res;
+    if (sh && r) {
+      sh.insertAdjacentHTML("afterend", `<button class="btn g" id="rn" style="margin-bottom:12px">Report this noise</button>`);
+      $("#rn").onclick = () => {
+        const name = other(r) || nice(r.classification);
+        S.cKind = /music|sing/i.test(name) ? "Loud music / event" : /drill|jackhammer|hammer/i.test(name) ? "Construction" : /horn|engine|siren|vehicle|traffic/i.test(name) ? "Traffic / horns" : "Other";
+        S.cDesc = `${title(name)}, about ${Math.round(r.level_db_est)} dB(A) (phone estimate), recorded ${new Date(r._t || Date.now()).toLocaleString()}.`;
+        S.tab = "complaints"; shell();
+      };
+    }
+  };
+  const complaints0 = complaints;
+  complaints = function (v) {
+    const p = complaints0(v);
+    if (S.cDesc && $("#ds")) { $("#ds").value = S.cDesc; $("#ty").value = S.cKind; S.cDesc = ""; }
+    return p;
+  };
+  const more1 = more;
+  more = function (v) {
+    stopLive(); more1(v);
+    if (!S.more) {
+      $("#dn").insertAdjacentHTML("beforebegin", TOOLS.map(t => `<div class="card row" data-tool="${t[0]}" style="cursor:pointer" tabindex="0" role="button"><div><b>${t[1]}</b><div class="m">${t[2]}</div></div><span class="m">›</span></div>`).join(""));
+      v.querySelectorAll("[data-tool]").forEach(c => { const go = () => { S.more = c.dataset.tool; more(v); }; c.onclick = go; c.onkeydown = e => { if (e.key == "Enter") go(); }; });
+      return;
+    }
+    if (S.more == "live") bindLive();
+    if (S.more == "guard") bindGuard();
+    if (S.more == "report") {
+      v.querySelectorAll("[data-rp]").forEach(b => b.onclick = () => { S.rep = b.dataset.rp; more(v); });
+      if ($("#rp")) $("#rp").onclick = () => window.print();
+    }
+  };
+  const shell1 = shell; shell = function () { stopLive(); shell1(); };
+  const auth1 = auth; auth = function () { stopLive(); auth1(); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden && live) { stopLive(); if (S.user && S.tab == "more" && (S.more == "live" || S.more == "guard")) more($("#v")); } });
+})();
+</script>
 </body>
 </html>
