@@ -94,6 +94,17 @@ a{color:var(--ac)}.center{text-align:center}
 @media (prefers-reduced-motion:reduce){.pinr{animation:none}}
 .osm-dark{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55)}
 .leaflet-tooltip{background:var(--card);color:var(--tx);border:1px solid var(--line)}
+.dp{width:180px;height:180px;border-radius:50%;object-fit:cover;object-position:50% 20%;border:3px solid var(--ac);box-shadow:0 0 0 8px var(--ac2),0 18px 36px -18px rgba(0,0,0,.6);display:block;margin:8px auto 0}
+.dv{box-shadow:0 14px 30px -22px rgba(0,0,0,.6)!important;animation:dvin .45s ease both;transition:transform .2s,border-color .2s}
+@media (hover:hover){.dv:hover{transform:translateY(-2px);border-color:var(--ac)}a.btn:hover{filter:brightness(1.08)}}
+@keyframes dvin{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){.dv{animation:none;transition:none}}
+a.btn{display:block;text-align:center;text-decoration:none}
+a.btn:not(.o){color:var(--on)}a.btn.o{background:transparent;border:1.5px solid var(--ac);color:var(--ac)}
+.dtwo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.dh{font-size:16px;margin:6px 2px 10px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.dgrid .card{margin:0;padding:14px}.dgrid svg{color:var(--ac);display:block;margin-bottom:10px;width:28px;height:28px}.dgrid b{font-size:13px;line-height:1.35;display:block}
+.dchips{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
 </style>
 </head>
 <body>
@@ -438,12 +449,13 @@ dispatch:()=>{const p=S.step>=4?.5:0,ux=25+53*p,uy=62-32*p,c=S.sev=="crit";retur
 about:()=>`<h2>About UrbanNoiseNet</h2><div class="card"><p>UrbanNoiseNet listens through your phone's microphone and tells you what is making the noise, such as a siren, drilling or a car horn.</p></div>
 <div class="card"><b>How it works</b><p class="m">A short clip is sent to a server. A model trained on labelled city sounds (UrbanSound8K) names the sound and estimates how loud it is. If a zone's limit is passed, officers can issue a challan or send help.</p></div>
 <div class="card"><b>The model</b><p class="m">A classifier built on the YAMNet audio model, with 78.08% accuracy on UrbanSound8K. It can recognise: ${S.classes?S.classes.map(nice).join(", "):"loading from the server..."}.</p></div>`,
-developer:()=>`<div class="center" style="margin:6px 0 18px"><label class="av" style="margin:0 auto 12px;width:92px;height:92px;cursor:pointer;overflow:hidden" title="Tap to add a photo">${S.photo?`<img src="${S.photo}" alt="Developer photo" style="width:100%;height:100%;object-fit:cover">`:"SN"}<input type="file" accept="image/*" id="ph" style="display:none"></label><h2 style="margin:0">Sugata Nayak</h2><p style="color:var(--ac);font-weight:600">Full Stack AI Developer</p><p class="m">Kolkata, India</p></div>
-<div class="row" style="margin-bottom:14px;gap:8px">${[["10","sound classes"],["521","extra sounds"],["78.08%","model accuracy"]].map(x=>`<div class="card center" style="flex:1;margin:0;padding:12px 6px"><div style="font-size:19px;font-weight:800">${x[0]}</div><div class="m">${x[1]}</div></div>`).join("")}</div>
-<div class="card"><b>About me</b><p class="m" style="margin-top:6px">I built UrbanNoiseNet from start to finish: the sound classification model, the FastAPI backend, the web app and its deployment.</p></div>
-<div class="card"><b>What I did</b>${[["Machine learning","Trained a sound classifier on UrbanSound8K"],["Backend","API, accounts, noise map and complaints"],["Frontend","Installable web app that records and shows results"],["Deployment","Hosted on Render and Vercel"]].map(x=>`<div style="padding:8px 0;border-top:1px solid var(--line);margin-top:6px"><b style="color:var(--ac)">${x[0]}</b><div class="m">${x[1]}</div></div>`).join("")}</div>
-<div class="card"><b>Tech stack</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${["Python","FastAPI","scikit-learn","librosa","HTML","CSS","JavaScript","Leaflet","Firebase","Turso","Render","Vercel"].map(t=>`<span class="pill">${t}</span>`).join("")}</div></div>
-<div class="card"><b>Contact</b>${[["Email","sugatanayak65@gmail.com","mailto:sugatanayak65@gmail.com"],["Phone","+91 98831 31330","tel:+919883131330"],["LinkedIn","sugata-nayak","https://www.linkedin.com/in/sugata-nayak-343099322"],["Portfolio","tech-sugata.github.io/PORTFOLIO","https://tech-sugata.github.io/PORTFOLIO/"],["GitHub","TECH-SUGATA","https://github.com/TECH-SUGATA"],["Project code","urbannoisenet-full--app","https://github.com/TECH-SUGATA/urbannoisenet-full--app"]].map(l=>`<div style="padding:9px 0;border-top:1px solid var(--line);margin-top:4px"><div class="m">${l[0]}</div><a href="${l[2]}" target="_blank" rel="noopener" style="overflow-wrap:anywhere">${l[1]}</a></div>`).join("")}</div>`};
+developer:()=>{const C=(n,h)=>`<div class="card dv" style="animation-delay:${n*80}ms">${h}</div>`,A=(c,h,t)=>`<a class="btn ${c}" href="${h}"${h.startsWith("mailto")?"":' target="_blank" rel="noopener"'}>${t}</a>`,chips=a=>`<div class="dchips">${a.map(x=>`<span class="pill">${x}</span>`).join("")}</div>`;
+return C(0,`<div class="center"><img class="dp" src="assets/developer.jpg" alt="Sugata Nayak speaking at a podium" width="180" height="180"><h2 style="margin:16px 0 2px;font-size:28px">Sugata Nayak</h2><p style="color:var(--ac);font-weight:700">AI/ML Engineer · Full Stack Developer</p><p class="m" style="margin:12px 0 18px;line-height:1.7">I build intelligent, user-friendly apps that solve real problems. I'm a B.Tech CSE (AI) student at the Institute of Engineering &amp; Management, Kolkata, working with LLMs, machine learning and full-stack development.</p>${A("","https://github.com/TECH-SUGATA","GitHub")}<div class="dtwo">${A("o","https://linkedin.com/in/sugata-nayak-343099322","LinkedIn")}${A("o","mailto:sugatanayak65@gmail.com","Email")}</div></div>`)
++`<h3 class="dh">Highlights</h3><div class="dgrid">${[['<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M18 11.5c0 4-6 3-11 5"/>',"GSSoC 2026 Contributor, AI/Agents Track"],['<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5"/>',"Google Student Ambassador 2026"],['<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5"/>',"Microsoft Certified: Azure AI Apps and Agents Developer"],['<circle cx="12" cy="9" r="6"/><path d="M9 14l-2 7 5-3 5 3-2-7"/>',"Oracle Certified Foundations Associate"]].map((x,i)=>C(i+1,ic(x[0])+`<b>${x[1]}</b>`)).join("")}</div>`
++C(5,`<b>Core skills</b>${chips(["Python","LLM Apps","Machine Learning","React","Node.js","FastAPI"])}`)
++C(6,`<b>About this app</b><p class="m" style="margin-top:8px">Creator of UrbanNoiseNet, an app that records city sounds with your phone, names what is making the noise and estimates how loud it is.</p>`)
++C(7,`<b>Used to build this app</b>${chips(["Python","FastAPI","ONNX Runtime","YAMNet","TensorFlow","scikit-learn","librosa","NumPy","JavaScript","HTML","CSS","MediaPipe","Leaflet","OpenStreetMap","Firebase Auth","Turso","PWA","Render","Vercel"])}`)
++`<p class="m center" style="margin:8px 0 4px">Designed and developed by Sugata Nayak</p>`}};
 
 Object.assign(S,{sev:"crit",gps:"manual",note:"Excessive horn and vehicle noise reported. Respond to the marked location.",tgt:"22.5726, 88.3639",run:0});
 const steps=[["Noise incident detected",""],["Nearest unit identified","Salt Lake Civic Enforcement Hub (1.4 km)"],["SMS relay sent","Dispatch message sent to the patrol radio"],["Unit en route","Estimated arrival in 4 minutes"]];
@@ -457,7 +469,7 @@ if(!navigator.geolocation){S.gps="manual";return re()}
 navigator.geolocation.getCurrentPosition(p=>{S.tgt=p.coords.latitude.toFixed(4)+", "+p.coords.longitude.toFixed(4);re()},()=>{S.gps="manual";toast("Location blocked. Staying on manual.");re()})});
 $("#nx").onclick=()=>{if(S.step>=4){S.step=0;return re()}S.run=1;S.step=0;re();const tick=()=>{S.step++;if(S.step>=4)S.run=0;re();if(S.run)setTimeout(tick,900)};setTimeout(tick,600)}}
 
-function bindDev(){$("#ph").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{S.photo=r.result;more($("#v"))};r.readAsDataURL(f)}}
+function bindDev(){$("#v").scrollTop=0}
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 splash();
 </script>
