@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UrbanNoiseNet</title>
-<meta name="theme-color" content="#0a0920">
+<meta name="theme-color" content="#0f161c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -17,7 +17,7 @@
 <script>window.URBANNOISENET_FIREBASE={apiKey:"AIzaSyDNF3EFm_OoXtlfhCmH0W2VIqDo_WKmKR4",authDomain:"urbannoisenet.firebaseapp.com",projectId:"urbannoisenet",appId:"1:378022566766:web:5dfc3b0471113654627f7f"};/* paste your Firebase web app config here; leave empty to use the old email login */</script>
 <script>window.URBANNOISENET_API="https://urbannoisenet-backend.onrender.com";/* change this to your backend URL */
 window.MAP_KEY="";/* paste your MapTiler key between the quotes. If empty, a free keyless map is used. */</script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <style>
 :root{--bg:#060d12;--card:#0d1a23;--card2:#132736;--line:rgba(140,205,220,.13);--tx:#eaf6f8;--mut:#7f9aa6;--ac:#3de6d0;--ac2:rgba(61,230,208,.12);--on:#04201c;--warn:#ffb454;--bad:#ff6b6b;color-scheme:dark}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eef4f7;--card:#fff;--card2:#f6fafb;--line:rgba(10,40,60,.11);--tx:#0a2230;--mut:#587280;--ac:#00877b;--ac2:rgba(0,135,123,.1);--on:#fff;--warn:#b86400;--bad:#c93636;color-scheme:light}}
@@ -171,7 +171,7 @@ ${su?`<div class="seg"><button class="${S.role=="citizen"?"on":""}" data-r="citi
 ${su&&S.role=="officer"?`<label>Officer access code</label><input id="oc" type="password" autocomplete="off">`:""}</div>
 ${!su&&fb?`<label style="display:flex;gap:10px;align-items:center;margin:4px 0 16px"><input id="rm" type="checkbox" style="width:auto;margin:0">Keep me signed in</label>`:""}
 ${S.authOn===false?`<p style="color:var(--warn);margin-bottom:10px">Accounts are not set up on the server yet. See the README.</p>`:""}
-<button class="btn" id="go" style="background:linear-gradient(90deg,#6366f1,#0ea5e9);color:#fff;margin-top:${!su&&fb?0:14}px">${su?"Create account":"Log in"}</button>
+<button class="btn" id="go" style="margin-top:${!su&&fb?0:14}px">${su?"Create account":"Log in"}</button>
 ${!su&&fb?`<p class="m center" style="margin-top:12px"><a href="#" id="fp">Forgot password?</a></p>`:""}
 ${fb?`<div style="display:flex;align-items:center;gap:12px;margin:18px 0;font-size:12px;letter-spacing:.12em;opacity:.7">${line}OR CONTINUE WITH${line}</div><button class="btn g" id="gg" style="display:flex;gap:10px;align-items:center;justify-content:center">${GIC}Continue with Google</button>`:""}
 <p class="m center" style="margin-top:14px">${fb?"Sign-in is handled by Firebase. We never see your password.":"Your account is saved on the server. Passwords are stored hashed, never as plain text."}</p>${installed()?"":`<button class="btn g" id="dl" style="margin-top:18px">⬇ Download app</button><p class="m center" id="dlh" style="margin-top:8px"></p>`}</div><div id="toast"></div>`;
@@ -571,23 +571,32 @@ splash();
 })();
 </script>
 <style>
-/* Premium theme: indigo night with violet, aqua and coral accents */
-:root{--bg:#0a0920;--card:#14122e;--card2:#1d1a42;--line:rgba(170,160,255,.16);--tx:#f1efff;--mut:#9d99c4;--ac:#a594ff;--ac2:rgba(165,148,255,.14);--on:#14103a;--aqua:#37e2d0;--coral:#ff7d9c;--ok:#37e2d0;--warn:#ffbe5c;--bad:#ff6b7d}
-@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4f3fd;--card:#fff;--card2:#faf9ff;--line:rgba(60,45,140,.12);--tx:#17123d;--mut:#625d8a;--ac:#5a43dd;--ac2:rgba(90,67,221,.09);--on:#fff;--aqua:#00877b;--coral:#c8365f;--ok:#00877b;--warn:#a85d00;--bad:#c22f45}}
-body{background:radial-gradient(70% 45% at 0% 0%,color-mix(in srgb,var(--ac),transparent 74%),transparent 70%),radial-gradient(70% 45% at 100% 12%,color-mix(in srgb,var(--aqua),transparent 84%),transparent 70%),radial-gradient(90% 40% at 50% 108%,color-mix(in srgb,var(--coral),transparent 86%),transparent 70%),var(--bg)}
-.top{background:color-mix(in srgb,var(--card),transparent 45%);backdrop-filter:blur(16px)}
-.top b{font-size:18px;background:linear-gradient(90deg,var(--ac),var(--aqua));-webkit-background-clip:text;background-clip:text;color:transparent}
-.logo{background:linear-gradient(135deg,var(--aqua),var(--ac) 60%,var(--coral));color:#0a0920}
-h1,h2{letter-spacing:-.03em}h2{font-size:22px;font-weight:800}
-.card{border-radius:22px;background:linear-gradient(165deg,color-mix(in srgb,var(--card2),transparent 8%),color-mix(in srgb,var(--card),transparent 12%));box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 18px 36px -24px rgba(5,0,40,.75)}
-.btn{background:linear-gradient(100deg,var(--ac),color-mix(in srgb,var(--ac),var(--aqua) 65%));box-shadow:0 14px 28px -14px var(--ac)}
-.btn.g{background:var(--ac2);border:1px solid var(--line);box-shadow:none}
-nav{margin:0 12px calc(10px + env(safe-area-inset-bottom,0px));padding:4px;border:1px solid var(--line);border-radius:24px;box-shadow:0 16px 34px -18px rgba(5,0,40,.8)}
+/* Theme: dark slate with mint, flat cards */
+:root{--bg:#0f161c;--card:#182027;--card2:#1d272e;--line:rgba(111,211,192,.17);--tx:#eef4fb;--mut:#98a6b5;--ac:#6fd3c0;--ac2:rgba(111,211,192,.12);--on:#08231e;--aqua:#6fd3c0;--coral:#f2a0b0;--ok:#6fd3c0;--warn:#f2bd6a;--bad:#f58a97}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f2f6f7;--card:#fff;--card2:#fff;--line:rgba(12,90,80,.15);--tx:#10202a;--mut:#566976;--ac:#0b7d6c;--ac2:rgba(11,125,108,.09);--on:#fff;--aqua:#0b7d6c;--coral:#b8405a;--ok:#0b7d6c;--warn:#9a5a00;--bad:#bd3148}}
+body{background:var(--bg);font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+.top{background:var(--bg)}
+.top b{font-size:18px;font-weight:800}
+.logo{background:var(--ac2);border:1px solid var(--line);color:var(--ac);box-shadow:none}
+h1,h2{letter-spacing:-.02em}h2{font-size:22px;font-weight:800}
+.card{border-radius:24px;background:var(--card);box-shadow:none}
+.btn{background:var(--ac);box-shadow:none;font-weight:700}
+.btn.g{background:var(--card2);border:1px solid var(--line);box-shadow:none}
+nav{margin:0 12px calc(10px + env(safe-area-inset-bottom,0px));padding:4px;background:var(--card);border:1px solid var(--line);border-radius:24px}
 nav button{border-radius:19px;padding:9px 2px 8px}
 nav button.on{background:var(--ac2)}nav button.on::before{display:none}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:18px 12px 8px}
+.sheet h2{margin:0;padding-left:2px}
+.xbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--mut);cursor:pointer;display:grid;place-items:center;flex:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin:16px 0}
+.cell{min-height:100px;border-radius:22px;border:1px solid var(--line);background:var(--card2);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:13px;line-height:1.2;text-align:center;padding:8px 4px}
+.cell svg{width:30px;height:30px;color:var(--ac)}
+.line{display:flex;align-items:center;gap:14px;width:100%;padding:13px 8px;background:none;border:0;cursor:pointer;text-align:left}
+.line svg{color:var(--ac);flex:none}.line div{flex:1}.line b{display:block;font-size:15px}
+.line.out svg,.line.out b{color:var(--bad)}
 .stage{height:280px}
-.ring{border-color:var(--ac)}.ring:nth-child(2){border-color:var(--aqua)}.ring:nth-child(3){border-color:var(--coral)}
-.go{width:150px;height:150px;color:#fff;text-shadow:0 1px 8px rgba(20,10,80,.6);background:conic-gradient(from 210deg,#37c9d8,#7b62f5,#e0609a,#7b62f5,#37c9d8);box-shadow:0 0 0 9px var(--ac2),0 0 70px -8px var(--ac),0 0 0 1px rgba(255,255,255,.25) inset}
+.ring{border-color:var(--ac)}.ring:nth-child(2){border-color:var(--aqua)}.ring:nth-child(3){border-color:var(--ac)}
+.go{width:150px;height:150px;color:var(--on);text-shadow:none;background:var(--ac);box-shadow:0 0 0 10px var(--ac2),0 0 0 22px color-mix(in srgb,var(--ac),transparent 94%)}
 .go svg{display:block;margin:0 auto 4px}
 .pill{font-weight:600}
 .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
@@ -609,7 +618,7 @@ nav button.on{background:var(--ac2)}nav button.on::before{display:none}
 (function () {
   LEV[0][1] = "var(--ok)"; BANDS[0][1] = "var(--ok)";
   const COL = d => d < 55 ? "var(--ok)" : d < 70 ? "#d9c24a" : d < 85 ? "var(--warn)" : "var(--bad)";
-  const HEX = d => d < 55 ? "#37e2d0" : d < 70 ? "#e8d25a" : d < 85 ? "#ffbe5c" : "#ff6b7d";
+  const HEX = d => d < 55 ? "#6fd3c0" : d < 70 ? "#e8d25a" : d < 85 ? "#ffbe5c" : "#ff6b7d";
   const MIC = ic('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>').replace(/width="22" height="22"/, 'width="34" height="34"');
   const EAR = ic('<path d="M6 9a6 6 0 1 1 12 0c0 3-3 4-3 7a3 3 0 0 1-5.5 1.6"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0"/>');
   const title = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -659,23 +668,23 @@ nav button.on{background:var(--ac2)}nav button.on::before{display:none}
   /* ---------- Share card ---------- */
   async function share(r) {
     const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
-    const g = c.getContext("2d"), d = Math.round(r.level_db_est), F = '"Bricolage Grotesque",system-ui,sans-serif';
+    const g = c.getContext("2d"), d = Math.round(r.level_db_est), F = '"Plus Jakarta Sans",system-ui,sans-serif';
     try { await document.fonts.load("800 80px " + F); } catch (e) {}
-    let bg = g.createLinearGradient(0, 0, 1080, 1350); bg.addColorStop(0, "#241a66"); bg.addColorStop(.55, "#0d0b2b"); bg.addColorStop(1, "#3a1640");
+    let bg = g.createLinearGradient(0, 0, 1080, 1350); bg.addColorStop(0, "#1d2f36"); bg.addColorStop(.55, "#0f161c"); bg.addColorStop(1, "#14302c");
     g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
-    g.textAlign = "center"; g.fillStyle = "#a594ff"; g.font = "800 52px " + F; g.fillText("UrbanNoiseNet", 540, 130);
+    g.textAlign = "center"; g.fillStyle = "#6fd3c0"; g.font = "800 52px " + F; g.fillText("UrbanNoiseNet", 540, 130);
     g.lineCap = "round"; g.lineWidth = 44;
     const a0 = Math.PI * .85, a1 = Math.PI * 2.15, p = Math.max(.01, Math.min(1, (d - 30) / 80));
     g.strokeStyle = "rgba(255,255,255,.12)"; g.beginPath(); g.arc(540, 550, 300, a0, a1); g.stroke();
     g.strokeStyle = HEX(d); g.beginPath(); g.arc(540, 550, 300, a0, a0 + (a1 - a0) * p); g.stroke();
     g.fillStyle = "#fff"; g.font = "800 210px " + F; g.fillText(d, 540, 610);
-    g.fillStyle = "#b9b5e0"; g.font = "400 40px " + F; g.fillText("dB(A), phone estimate", 540, 680);
+    g.fillStyle = "#b8c6d0"; g.font = "400 40px " + F; g.fillText("dB(A), phone estimate", 540, 680);
     const name = title(label(r)); let size = 86; do { g.font = "800 " + size + "px " + F; size -= 4; } while (g.measureText(name).width > 960 && size > 36);
     g.fillStyle = "#fff"; g.fillText(name, 540, 935);
-    g.fillStyle = "#b9b5e0"; g.font = "400 40px " + F;
+    g.fillStyle = "#b8c6d0"; g.font = "400 40px " + F;
     if (!r.uncertain && !other(r)) g.fillText("Model confidence " + Math.round(r.confidence) + "%", 540, 1010);
     g.fillStyle = HEX(d); g.font = "600 42px " + F; g.fillText(safety(d)[1], 540, 1110);
-    g.fillStyle = "#8e89ba"; g.font = "400 34px " + F; g.fillText(new Date(r._t || Date.now()).toLocaleString(), 540, 1225);
+    g.fillStyle = "#8a9aa6"; g.font = "400 34px " + F; g.fillText(new Date(r._t || Date.now()).toLocaleString(), 540, 1225);
     g.fillText(location.host, 540, 1280);
     const blob = await new Promise(res => c.toBlob(res, "image/png"));
     const file = new File([blob], "urbannoisenet-result.png", { type: "image/png" });
@@ -702,7 +711,7 @@ nav button.on{background:var(--ac2)}nav button.on::before{display:none}
         const c = $("#viz"); if (!c) return;
         const w = c.width = c.clientWidth * 2, h = c.height = c.clientHeight * 2, g = c.getContext("2d");
         an.getByteFrequencyData(f);
-        const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#37e2d0"); gr.addColorStop(.5, "#a594ff"); gr.addColorStop(1, "#ff7d9c");
+        const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#6fd3c0"); gr.addColorStop(.5, "#6fd3c0"); gr.addColorStop(1, "#f2a0b0");
         g.strokeStyle = gr; g.lineCap = "round"; const n = 40, s = w / n; g.lineWidth = s * .55;
         for (let i = 0; i < n; i++) {
           const k = Math.abs(i - (n - 1) / 2) | 0, v = f[2 + k * 3] / 255, len = Math.max(2, v * v * (h - s));
@@ -777,8 +786,8 @@ nav button.on{background:var(--ac2)}nav button.on::before{display:none}
 </script>
 <style>
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 14px}
-.tile{border:1px solid var(--line);border-radius:20px;padding:14px 6px 12px;background:var(--card);cursor:pointer;text-align:center;font-weight:600;font-size:13px;line-height:1.25}
-.tile span{width:42px;height:42px;border-radius:14px;margin:0 auto 8px;display:grid;place-items:center;color:#14103a;background:linear-gradient(135deg,var(--c),#a594ff)}
+.tile{border:1px solid var(--line);border-radius:22px;padding:14px 6px 12px;background:var(--card);cursor:pointer;text-align:center;font-weight:600;font-size:13px;line-height:1.25}
+.tile span{width:42px;height:42px;border-radius:14px;margin:0 auto 8px;display:grid;place-items:center;color:var(--ac);background:var(--ac2)}
 .tile small{display:block;font-weight:400;color:var(--mut);font-size:11px;margin-top:2px}
 .num{font-size:76px;font-weight:800;letter-spacing:-.05em;line-height:1}
 .graph{width:100%;height:110px;display:block;margin-top:10px}
@@ -863,7 +872,7 @@ table.rep{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
       const c = $("#lg"); if (!c) return;
       const w = c.width = c.clientWidth * 2, h = c.height = c.clientHeight * 2, g = c.getContext("2d"), Y = d => h - 8 - (Math.max(30, Math.min(110, d)) - 30) / 80 * (h - 16);
       g.strokeStyle = "rgba(255,125,156,.7)"; g.setLineDash([10, 10]); g.lineWidth = 2; g.beginPath(); g.moveTo(0, Y(S.thr)); g.lineTo(w, Y(S.thr)); g.stroke(); g.setLineDash([]);
-      const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#37e2d0"); gr.addColorStop(1, "#a594ff");
+      const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#6fd3c0"); gr.addColorStop(1, "#6fd3c0");
       g.strokeStyle = gr; g.lineWidth = 5; g.lineJoin = "round"; g.beginPath();
       trace.forEach((d, i) => g[i ? "lineTo" : "moveTo"](i / 299 * w, Y(d))); g.stroke();
     };
@@ -951,7 +960,7 @@ table.rep{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
 
   /* ---------- wiring ---------- */
   const open = p => { S.tab = "more"; S.more = p; shell(); };
-  const TOOLS = [["guard", "Sound Guard", "Live warnings", "#ff7d9c", ic('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 11v2M12 9v6M15 11v2"/>')], ["live", "Live meter", "Quiet check", "#37e2d0", ic('<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-5"/>')], ["report", "Noise report", "PDF proof", "#ffbe5c", ic('<path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>')]];
+  const TOOLS = [["guard", "Sound Guard", "Live warnings", "#f2a0b0", ic('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 11v2M12 9v6M15 11v2"/>')], ["live", "Live meter", "Quiet check", "#6fd3c0", ic('<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-5"/>')], ["report", "Noise report", "PDF proof", "#ffbe5c", ic('<path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>')]];
   const home1 = home;
   home = function (v) {
     home1(v);
@@ -993,6 +1002,50 @@ table.rep{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
   const shell1 = shell; shell = function () { stopLive(); shell1(); };
   const auth1 = auth; auth = function () { stopLive(); auth1(); };
   document.addEventListener("visibilitychange", () => { if (document.hidden && live) { stopLive(); if (S.user && S.tab == "more" && (S.more == "live" || S.more == "guard")) more($("#v")); } });
+})();
+</script>
+<script>
+/* More menu as a tile sheet */
+(function () {
+  const big = p => ic(p);
+  const I = {
+    diary: big('<path d="M6 3h12v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 17h14M9 7h5"/>'),
+    charts: IC.bars,
+    guard: big('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 11v2M12 9v6M15 11v2"/>'),
+    live: big('<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-5"/>'),
+    report: big('<path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>'),
+    install: big('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
+    zones: IC.map, challans: IC.chat,
+    dispatch: big('<path d="M6 17v-6a6 6 0 0 1 12 0v6M4 20h16M12 2v1"/>'),
+    about: big('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>'),
+    developer: big('<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>'),
+    out: big('<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>'),
+    close: big('<path d="M6 6l12 12M18 6L6 18"/>'),
+    next: big('<path d="M9 5l7 7-7 7"/>')
+  };
+  const prev = more;
+  more = function (v) {
+    prev(v);
+    if (S.more) return;
+    const cells = [["diary", "Diary"], ["charts", "Charts"], ["guard", "Sound Guard"], ["live", "Live meter"], ["report", "Report"],
+      ...(S.user.role == "officer" ? [["zones", "Zones"], ["challans", "E-challans"], ["dispatch", "Dispatch"]] : []),
+      ...(installed() ? [] : [["install", "Install"]])];
+    const row = (k, t, d, c) => `<button class="line ${c || ""}" data-go="${k}">${I[k]}<div><b>${t}</b><span class="m">${d}</span></div><span class="m">${I.next}</span></button>`;
+    v.innerHTML = `<div class="sheet"><div class="row"><h2>More</h2><button class="xbtn" data-go="close" aria-label="Close">${I.close}</button></div>
+      <div class="grid">${cells.map(c => `<button class="cell" data-go="${c[0]}">${I[c[0]]}${c[1]}</button>`).join("")}</div>
+      <div style="border-top:1px solid var(--line);padding-top:6px">${row("about", "About", "What this app does")}${row("developer", "Developer", "Who made it")}${row("out", "Log out", "Your diary stays on this device", "out")}</div></div>`;
+    v.querySelectorAll("[data-go]").forEach(b => b.onclick = () => {
+      const k = b.dataset.go;
+      if (k == "close") { S.tab = "home"; return shell(); }
+      if (k == "charts") { S.tab = "analytics"; return shell(); }
+      if (k == "out") { setTok(""); if (fbA) fbA.signOut(); S.user = null; S.res = null; S.err = ""; return auth(); }
+      if (k == "install") {
+        if (installEvt) return installApp();
+        return toast(/iphone|ipad|ipod/i.test(navigator.userAgent) ? "In Safari, tap Share, then Add to Home Screen" : "Open the browser menu and choose Install app");
+      }
+      S.more = k; more(v);
+    });
+  };
 })();
 </script>
 </body>
