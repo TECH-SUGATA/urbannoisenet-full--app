@@ -6,15 +6,18 @@
 
 **Listen to the city. Classify the noise.**
 
-Record 4 seconds on your phone to find out what is making the noise and how loud it is.
+An AI noise companion for your phone: it identifies city sounds, estimates how loud they are,<br>warns you about important ones and turns your readings into a report.
 
-[![Live app](https://img.shields.io/badge/Live_App-Open-3de6d0?style=for-the-badge)](https://urbannoisenet-app.vercel.app)
+[![Live app](https://img.shields.io/badge/Live_App-Open-6fd3c0?style=for-the-badge)](https://urbannoisenet-app.vercel.app)
 [![API docs](https://img.shields.io/badge/API_Docs-Swagger-009688?style=for-the-badge)](https://urbannoisenet-backend.onrender.com/docs)
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.6.1-F7931E?logo=scikitlearn&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-PWA-F7DF1E?logo=javascript&logoColor=black)
+![ONNX Runtime](https://img.shields.io/badge/ONNX_Runtime-1.32.0-005CED?logo=onnx&logoColor=white)
+![Accuracy](https://img.shields.io/badge/Accuracy-78.08%25-6fd3c0)
+![Tests](https://img.shields.io/badge/Tests-43_passing-2ea44f)
 ![License](https://img.shields.io/badge/License-MIT-a78bfa)
 
 </div>
@@ -25,27 +28,62 @@ Record 4 seconds on your phone to find out what is making the noise and how loud
 
 ## Contents
 
-[Features](#features) · [How it works](#how-it-works) · [Training](#model-training) · [Performance](#model-performance) · [Tech stack](#tech-stack) · [Getting started](#getting-started) · [API](#api-reference) · [Privacy](#privacy) · [Roadmap](#roadmap)
+[Screenshots](#screenshots) · [Features](#features) · [How it works](#how-it-works) · [Training](#model-training) · [Performance](#model-performance) · [Tech stack](#tech-stack) · [Getting started](#getting-started) · [API](#api-reference) · [Privacy](#privacy) · [Author](#author)
+
+## Screenshots
+
+<div align="center">
+
+| Home | Tools | Sound Guard | Developer |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/home.png" width="200" alt="Home screen with the Start button"> | <img src="docs/screenshots/more.png" width="200" alt="More menu with tool tiles"> | <img src="docs/screenshots/sound-guard.png" width="200" alt="Sound Guard screen"> | <img src="docs/screenshots/developer.png" width="200" alt="Developer page"> |
+
+</div>
 
 ## Features
 
+### Identify and measure
+
 | | Feature | What it does |
 |---|---|---|
-| 🎙️ | **Sound identification** | Recognises 10 common city sounds and shows the top matches |
+| 🎙️ | **Sound identification** | Recognises 10 common city sounds from a 4-second clip and shows the top matches |
+| 👂 | **Wider listening** | YAMNet's 521 everyday sounds run in the browser to show what else was heard |
+| 🌊 | **Live spectrum** | Bars move with the sound while you record |
 | 📏 | **Loudness estimate** | A-weighted levels in dB(A), with per-phone calibration |
+| 🩺 | **Hearing safety** | Estimates how long a loud level is safe, based on the NIOSH 85 dB(A) limit |
+
+### Smart tools
+
+| | Feature | What it does |
+|---|---|---|
+| 🛡️ | **Sound Guard** | Listens continuously and alerts you to sirens, smoke alarms, horns, crying, doorbells and more |
+| 📈 | **Live decibel meter** | Real-time graph, loudness vibration alert and a 30-second quiet check for sleep, study and talking |
+| 📓 | **Noise diary** | Your readings, trends and most frequent sounds, with CSV export |
+| 📄 | **Noise report** | A printable or PDF summary of your readings |
+| 🖼️ | **Share card** | A result image to save or share, without your location |
+
+### Community
+
+| | Feature | What it does |
+|---|---|---|
 | 🗺️ | **Community map** | Opt-in, anonymous noise readings |
 | 🚦 | **Zone limits** | Compares a reading with the day or night limit of a mapped zone |
-| 📣 | **Complaints** | Citizens file and track them; officers update the status |
+| 📣 | **Complaints** | Report a result in one tap, then track it; officers update the status |
 | 🔐 | **Accounts** | Email or Google sign-in through Firebase |
-| 📱 | **Installable** | Works as an app on your phone's home screen |
+| 📱 | **Installable** | Works as an app on your phone's home screen, in light and dark mode |
 
-> **Demonstration screens:** the analytics charts, map sensors, e-challans and dispatch console use sample data. No fine is issued and no unit is dispatched.
+> [!NOTE]
+> The analytics charts, map sensors, e-challans and dispatch console are **demonstration screens** with sample data. No fine is issued and no unit is dispatched. If a recording fails, the app shows a random result clearly marked **Demo result**.
+
+> [!IMPORTANT]
+> Decibel values are phone estimates, not certified measurements. Sound Guard can miss sounds or give false alerts and does not replace a smoke alarm or any safety device.
 
 ## How it works
 
 ```mermaid
 flowchart LR
     A["Phone microphone"] --> B["Web app<br/>(Vercel)"]
+    B --> G2["On-device tools<br/>Sound Guard · meter · diary"]
     B -->|WAV clip| C["FastAPI server<br/>(Render)"]
     C --> D["Sound classifier"]
     C --> E["Loudness meter"]
@@ -146,6 +184,7 @@ Based on India's Noise Pollution (Regulation and Control) Rules, 2000. For guida
 ![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
 ![Leaflet](https://img.shields.io/badge/Leaflet-1.9.4-199900?style=flat-square&logo=leaflet&logoColor=white)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_10.12-DD2C00?style=flat-square&logo=firebase&logoColor=white)
+![MediaPipe](https://img.shields.io/badge/MediaPipe-on--device_audio-0097A7?style=flat-square)
 ![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8?style=flat-square&logo=pwa&logoColor=white)
 
 **Hosting**
@@ -155,7 +194,8 @@ Based on India's Noise Pollution (Regulation and Control) Rules, 2000. For guida
 
 | Part | Tool | Used for |
 |---|---|---|
-| Audio capture | MediaRecorder, Web Audio API | Record and convert to 22,050 Hz mono WAV |
+| Audio capture | MediaRecorder, Web Audio API | Record clips, draw the spectrum and measure levels |
+| On-device sound detection | MediaPipe, YAMNet | Sound Guard and the wider sound list |
 | API | FastAPI, Uvicorn | Serve classification and community features |
 | Audio processing | librosa, NumPy | Features and A-weighted loudness |
 | Model | YAMNet, TensorFlow (training), ONNX Runtime | Classify the sound |
@@ -176,7 +216,10 @@ Based on India's Noise Pollution (Regulation and Control) Rules, 2000. For guida
 │   ├── acoustics.py     # loudness measurement
 │   ├── train_model.py   # model training
 │   └── test_*.py        # tests
+├── docs/screenshots/    # images in this README
 ├── frontend/
+│   ├── assets/          # developer photo
+│   ├── icons/           # app icons
 │   ├── index.html       # the web app
 │   ├── sw.js            # service worker
 │   └── manifest.webmanifest
@@ -232,7 +275,7 @@ python train_model.py /path/to/UrbanSound8K
 pytest
 ```
 
-One older test still expects the previous model and currently fails.
+All 43 tests pass.
 
 ## API reference
 
@@ -244,6 +287,7 @@ One older test still expects the previous model and currently fails.
 | DELETE | `/readings/{id}` | Sharer or officer | Remove a reading |
 | GET | `/zones`, `/zones/limits` | Public | Zones and limits |
 | POST, DELETE | `/zones`, `/zones/{id}` | Officer | Manage zones |
+| DELETE | `/readings` | Officer | Remove all readings |
 | POST | `/complaints` | Signed in | File a complaint |
 | GET | `/complaints/mine` | Signed in | Your complaints |
 | GET, PATCH | `/complaints`, `/complaints/{id}` | Officer | Review complaints |
@@ -251,7 +295,9 @@ One older test still expects the previous model and currently fails.
 
 ## Privacy
 
-- Audio is processed to produce a result and is not stored.
+- Recorded clips are sent to the server to produce a result and are not stored.
+- Sound Guard and the live meter process audio on your phone only.
+- The noise diary is kept in your browser on your device.
 - Readings are shared only if you opt in, with the location rounded to about 100 m.
 - Complaints are saved with your account and the location you provide.
 
@@ -262,11 +308,15 @@ One older test still expects the previous model and currently fails.
 | **Demo result** appears | The values are random. Allow the microphone, wait a minute, and try again |
 | First request is slow | The free server is waking up |
 | Level seems wrong | Calibrate with a sound level meter |
+| Sound Guard does not load | Check your internet; it downloads the sound model on first use |
+| Alerts stop | Keep the Sound Guard screen open |
+| Old design still shows | Close the app completely and open it again |
 
 ## Roadmap
 
 - [ ] Replace sample data with live data
 - [ ] Show an error instead of random demo results
+- [ ] Hindi and Bengali language support
 - [ ] Add rate limiting to `/classify`
 - [ ] Improve accuracy on air conditioner and other weak classes
 
@@ -276,6 +326,30 @@ J. Salamon, C. Jacoby and J. P. Bello, *A Dataset and Taxonomy for Urban Sound R
 
 ## Author
 
-**Sugata Nayak** · [@TECH-SUGATA](https://github.com/TECH-SUGATA)
+<div align="center">
 
-Released under the [MIT License](LICENSE).
+<img src="frontend/assets/developer.jpg" width="160" alt="Sugata Nayak">
+
+### Sugata Nayak
+
+**AI/ML Engineer · Full Stack Developer**<br>
+B.Tech CSE (AI), Institute of Engineering & Management, Kolkata
+
+[![GitHub](https://img.shields.io/badge/GitHub-TECH--SUGATA-181717?style=for-the-badge&logo=github)](https://github.com/TECH-SUGATA)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge)](https://linkedin.com/in/sugata-nayak-343099322)
+[![Portfolio](https://img.shields.io/badge/Portfolio-Visit-6fd3c0?style=for-the-badge)](https://tech-sugata.github.io/PORTFOLIO/)
+[![Email](https://img.shields.io/badge/Email-Write-D14836?style=for-the-badge&logo=gmail&logoColor=white)](mailto:sugatanayak65@gmail.com)
+
+GSSoC 2026 Contributor (AI/Agents) · Google Student Ambassador 2026<br>
+Microsoft Certified: Azure AI Apps and Agents Developer · Oracle Certified Foundations Associate
+
+</div>
+
+---
+
+<div align="center">
+
+Released under the [MIT License](LICENSE).<br>
+**If you find this project useful, consider giving it a ⭐**
+
+</div>
